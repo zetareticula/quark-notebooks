@@ -1,6 +1,8 @@
 # Yang–Mills, live
 
-An introduction to the manuscript *Spectral Isolation, Area-Law Decay, and the Continuum Limit of a Class of Compact Non-Abelian Lattice Field Theories in Four Dimensions* ([repository](https://github.com/zetareticula/yang-mills-vortex), version 35, release r16). You can read it, run it and watch it.
+**See the glue that holds quarks together, running in your browser.**
+
+This is the hands-on companion to [yang-mills-vortex](https://github.com/zetareticula/yang-mills-vortex), a map of routes toward the mass gap and confinement, with every step marked as proved, conditional or open. It covers version 35, release r16, of the manuscript. You can read it, run it and watch it.
 
 - **Dashboard.** A small gluon simulation runs in your browser and streams its measurements, with errors, checks and an event log.
 - **Book.** Six short notebooks explain what the dashboard shows. Five more cover the quarks and the CERN data.
