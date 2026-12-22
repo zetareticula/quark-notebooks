@@ -38,6 +38,8 @@ CMS dimuon data → level spacings of charm and bottom → string tension → ti
 
 This tests a calibration. No collider result can confirm or refute the theorems.
 
+The top quark enters as a limit case. It decays in about 5 × 10⁻²⁵ s, before a string of the measured tension can form, so it is weighed almost bare. Its mass here is an average of published results, recomputed live in the page.
+
 ## Parts
 
 | Part | Job |
@@ -47,6 +49,7 @@ This tests a calibration. No collider result can confirm or refute the theorems.
 | `src/quarkmean/lattice.py` | A second implementation in NumPy, used to check the first |
 | `src/quarkmean/cornell.py` | CMS spacings to string tension to glueball |
 | `book/` | The introduction, chapter by chapter |
+| `src/quarkmean/top.py`, `dashboard/average.js` | Top quark averages, in Python and in the page; a test holds them together |
 | `scripts/build_site.py` | Puts dashboard, recorded runs and book together |
 
 ## Limits we accept

@@ -64,3 +64,14 @@ PENTAQUARKS = (
         ),
     ),
 )  # fmt: skip
+
+# A claim that did not survive. Masses in MeV.
+# NA49 at CERN, hep-ex/0310014: Xi- pi- peak, quarks d s d s ubar. Xi- count from the PDG listing.
+# E690 at Fermilab, hep-ex/0507056 = PRL 95 (2005) 152001: 95% limits as a share of Xi(1530).
+CLAIM_1862 = {"mass": 1862, "error": 2, "significance": 4.0, "xi_minus": 1640}
+SEARCH_E690 = {
+    "xi_minus": 513_000,
+    "xi1530": 93_728,
+    "limit_events": 310,
+    "limits_percent": {"Xi- pi-": 0.3, "Xi- pi+": 1.1, "anti-Xi+ pi-": 1.3, "anti-Xi+ pi+": 1.3},
+}

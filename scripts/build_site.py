@@ -24,7 +24,8 @@ BLURBS = {
     "a1_reading_cms_data": "Turning two muons into a mass.",
     "a2_weighing_charm": "Why a plain average fails, and what to do instead.",
     "a3_weighing_bottom": "Using charm to calibrate the detector.",
-    "a4_exotic_baryons": "Five pentaquarks and the masses they sit near.",
+    "a4_exotic_baryons": "Five pentaquarks, and one that was not there.",
+    "a5_the_top_quark": "Two official averages, repeated, and a quark too quick for the string.",
 }
 
 
@@ -35,6 +36,8 @@ def title(nb):
 def record():
     from quarkmean import weighted_mean
     from quarkmean.cornell import CANDIDATES, cern_bridge
+    from quarkmean.exotics import CLAIM_1862, SEARCH_E690
+    from quarkmean.top import PDG_2020, PDG_2026, QUOTED, decay_shares, lifetime, string_time
 
     def run(name, key):
         return json.loads((ROOT / "data/runs" / f"{name}.json").read_text())[key]
@@ -52,7 +55,19 @@ def record():
         {"id": p, "title": title(nbformat.read(ROOT / "book" / f"{p}.ipynb", 4)), "blurb": b}
         for p, b in BLURBS.items()
     ]
+    root = cern["sqrt_sigma_MeV"][0] / 1000
+    top = {
+        "sets": {
+            y: {"quoted": QUOTED[y], "rows": [[m.label, m.value, m.up, m.dn] for m in ms]}
+            for y, ms in ((2026, PDG_2026), (2020, PDG_2020))
+        },
+        "lifetime": lifetime(QUOTED[2026][0]),
+        "string": string_time(root),
+        "shares": decay_shares(),
+    }
     data = {
+        "top": top,
+        "claim": {**CLAIM_1862, "search": SEARCH_E690},
         "glueLive": run("glue6", "glue"),
         "glueLarge": run("glue8", "glue"),
         "twist4": twist("twist4"),

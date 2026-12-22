@@ -3,7 +3,7 @@
 An introduction to the manuscript *Spectral Isolation, Area-Law Decay, and the Continuum Limit of a Class of Compact Non-Abelian Lattice Field Theories in Four Dimensions* ([repository](https://github.com/zetareticula/yang-mills-vortex), version 35, release r16). You can read it, run it and watch it.
 
 - **Dashboard.** A small gluon simulation runs in your browser and streams its measurements, with errors, checks and an event log.
-- **Book.** Six short notebooks explain what the dashboard shows. Four more cover the CERN data.
+- **Book.** Six short notebooks explain what the dashboard shows. Five more cover the quarks and the CERN data.
 - **Plan.** [docs/DESIGN.md](docs/DESIGN.md) says what each statement in the manuscript lets us measure. [docs/METRICS.md](docs/METRICS.md) lists every metric and its rule.
 
 **The mass gap and confinement are not proved, here or in the manuscript.** Everything below runs at one grid spacing.
@@ -19,6 +19,8 @@ An introduction to the manuscript *Spectral Isolation, Area-Law Decay, and the C
 | Glueball mass, SU(2), 8⁴, first and second time step | 3.87 ± 0.03, 3.24 ± 0.11 √σ | 3.781 ± 0.023 √σ on an infinitely fine grid, published |
 | Ghost quark factor | 1, to 10⁻¹⁵ | exactly 1, Proposition 16.10 |
 | Shadow, change to any plaquette | 0 | exactly 0, Theorem 3.87 |
+| Top quark mass, 2020 inputs | 172.76 ± 0.30 GeV | 172.76 ± 0.30 GeV, PDG 2020 |
+| Top quark mass, 2026 inputs | 172.60 ± 0.26 GeV | 172.60 ± 0.27 GeV, PDG 2026 |
 | String tension √σ from CMS level spacings | 421 ± 17 MeV | 485 ± 6 MeV, lattice scale cited in the manuscript |
 | Scalar glueball from that | 1433 ± 59 MeV | f0(1500) at 1501 ± 7 and f0(1710) at 1700 ± 15 MeV, WA102 at CERN |
 
@@ -53,6 +55,8 @@ The recorded runs in `data/runs` came from `session.js` with these options:
 - Glueball ratios: A. Athenodorou and M. Teper, [arXiv:2007.06422](https://arxiv.org/abs/2007.06422) and [arXiv:2106.00364](https://arxiv.org/abs/2106.00364).
 - WA102 masses: table 7 of [arXiv:hep-ex/0308010](https://arxiv.org/abs/hep-ex/0308010).
 - Pentaquark masses: LHCb and Belle/Belle II papers, cited in [`exotics.py`](src/quarkmean/exotics.py).
+- Top quark masses: Particle Data Group listings, 2020 and 2026. The top rows repeat published averages; no top events were analysed here.
+- NA49 claim and E690 search at 1862 MeV: [hep-ex/0310014](https://arxiv.org/abs/hep-ex/0310014) and [hep-ex/0507056](https://arxiv.org/abs/hep-ex/0507056), Physical Review Letters 95 (2005) 152001.
 - Neither CERN nor CMS endorses this work.
 
 Code is under the Apache 2.0 licence.

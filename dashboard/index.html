@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Yang–Mills live lattice</title>
-<meta name="claude:search" content="A live lattice gauge theory dashboard with an introductory book. A small SU(2) simulation runs in the browser and streams its plaquette, glueball mass and twist cost, with error bars, health checks and an event log. It compares Yang–Mills theory with a ghost quark and with its shadow, and sets glueball estimates beside CERN measurements. Petrol green and coral, with a moving picture of the gluon field.">
+<meta name="claude:search" content="A live lattice gauge theory dashboard with an introductory book. A small SU(2) simulation streams its plaquette, glueball mass and twist cost, with errors, checks and an event log. A panel averages top quark mass results as you switch them on and off. It compares Yang–Mills theory with a ghost quark and with its shadow, and sets glueball estimates beside CERN measurements. Petrol green and coral, with a moving picture of the gluon field.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a1f22);--ink:light-dark(#0c2529,#e6f2ef);--mute:light-dark(#50686b,#9db8b6);--line:light-dark(#d9e4e2,#24464a);--soft:light-dark(#e9f3f0,#10302f);--mark:light-dark(#0d6a70,#5cc9c4);--hot:light-dark(#d8431c,#ff8463);--band:#0b4247;--ref:light-dark(#c9d8d5,#335559)}
@@ -83,6 +83,39 @@ svg text{fill:var(--mute);font-size:13px;font-family:inherit}svg .k{fill:var(--i
   <p class="mute" style="margin-top:12px">This checks the calibration, not the theorems. The two estimates differ because real matter has light quarks and the manuscript’s theory has none. Real f₀ particles also mix with ordinary mesons, so neither is a confirmed glueball.</p>
 </section>
 
+<style>
+.topg{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:20px}@media(max-width:820px){.topg{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;gap:8px;margin:0 0 6px}.seg button[aria-pressed=true]{background:var(--mark);border-color:var(--mark);color:var(--bg)}
+.pick{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1.1fr);gap:0 10px;align-items:center;min-height:44px;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}.pick input{width:20px;height:20px;margin:0;accent-color:var(--mark)}.pick small{display:block}.pick.off{opacity:.45}
+.track{position:relative;height:44px}.track i{position:absolute;display:block}.track .z{top:0;bottom:0;background:var(--ref)}.track .e{height:3px;top:20.5px;background:var(--mark)}.track .d{width:11px;height:11px;border-radius:50%;top:16.5px;margin-left:-5.5px;background:var(--mark)}
+.bar{height:30px;background:var(--mark);border-radius:0 4px 4px 0;margin:4px 0 2px}.bar.h{background:var(--hot)}
+</style>
+<section class="band soft" id="topq">
+  <h2>The top quark is gone before the string can hold it</h2>
+  <p>The top is the heaviest quark, found in 1995 by CDF and DØ. Its mass is an average of many results. Untick any of them and watch the mean move.</p>
+  <div class="topg">
+    <div>
+      <div class="seg" role="group" aria-label="Which average"><button id="y2026" aria-pressed="true">2026 inputs</button><button id="y2020" aria-pressed="false">2020 inputs</button></div>
+      <div class="big num" id="topmean" role="status"></div><p class="mute" id="topnote"></p>
+      <div id="picks"></div>
+    </div>
+    <div>
+      <h3>A race against the string</h3>
+      <div id="race"></div>
+      <p>The string time comes from the CMS string tension above. It is a rough estimate, and the published one is longer still. Every other quark lives long enough to be tied to a partner.</p>
+      <h3>What it turns into</h3><p id="shares"></p>
+      <p class="mute">Mass inputs: Particle Data Group listings. This simple mean treats them as independent, though some share data. In 2025 CMS and ATLAS saw signs of a fleeting top pair, toponium. <a href="#book-a5_the_top_quark">Read chapter A5</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>An exotic baryon that was not there</h2>
+  <p>In 2003 the NA49 experiment at CERN reported a five-quark particle at 1862 MeV, at 4 sigma. In 2005 the E690 experiment at Fermilab looked again with about 300 times as many Ξ⁻ particles and found nothing (Physical Review Letters 95, 152001).</p>
+  <div id="claim" style="max-width:760px"></div>
+  <p style="margin-top:16px">That is why every check on this page shows its error, and why a second experiment matters more than a striking peak. <a href="#book-a4_exotic_baryons">Read chapter A4</a></p>
+</section>
+
 <section class="band soft">
   <h2>What is settled and what is open</h2>
   <div class="scroll"><table class="stack"><thead><tr><th>Statement</th><th>Status</th><th>What this page adds</th></tr></thead><tbody>
@@ -117,6 +150,7 @@ svg text{fill:var(--mute);font-size:13px;font-family:inherit}svg .k{fill:var(--i
 
 <script src="paper.js"></script>
 <script src="recorded.js"></script>
+<script src="average.js"></script>
 <script type="module">
 {
 const $ = (id) => document.getElementById(id), last = {}, hist = {}, log = [];
@@ -249,8 +283,36 @@ function draw() {
 const S = R.cern.sqrt_sigma_MeV;
 $("cerntext").textContent = `Quarks in a J/ψ or Υ are tied by a flux tube, so the spacing of their energy levels reveals its strength. Fitting real CMS collisions from 2011 gives √σ = ${S[0].toFixed(0)} ± ${Math.hypot(S[1], S[2]).toFixed(0)} MeV. Multiply by the lattice ratio 3.405 and you get a glueball mass to set beside two particles measured at CERN. All masses are in MeV.`;
 
+/* ---- the top quark ---- */
+let year = "2026", off = new Set();
+function drawTop() {
+  const { rows, quoted } = R.top.sets[year], on = rows.filter((_, i) => !off.has(i)), lo = 170, hi = 176, X = (v) => (100 * (Math.min(hi, Math.max(lo, v)) - lo)) / (hi - lo);
+  const m = weightedMean(on.map((r) => r.slice(1)));
+  $("topmean").textContent = `${m.mean.toFixed(2)} ± ${m.err.toFixed(2)} GeV`;
+  $("topnote").textContent = off.size ? `From ${on.length} of ${rows.length} results. All of them give ${weightedMean(rows.map((r) => r.slice(1))).mean.toFixed(2)}.` : `From all ${rows.length} results. The Particle Data Group quotes ${quoted[0].toFixed(2)} ± ${quoted[1].toFixed(2)}.`;
+  rows.forEach((r, i) => {
+    const el = $("pick" + i); el.classList.toggle("off", off.has(i)); el.querySelector("input").disabled = on.length === 1 && !off.has(i);
+    const z = el.querySelector(".z"); z.style.left = X(m.mean - m.err) + "%"; z.style.width = X(m.mean + m.err) - X(m.mean - m.err) + "%";
+  });
+}
+function setYear(y) {
+  year = y; off = new Set(); const lo = 170, X = (v) => (100 * (Math.min(176, Math.max(lo, v)) - lo)) / 6;
+  for (const k of ["2020", "2026"]) $("y" + k).setAttribute("aria-pressed", k === y);
+  $("picks").innerHTML = R.top.sets[y].rows.map(([t, v, up, dn], i) => `<label class="pick" id="pick${i}"><input type="checkbox" id="use${i}" checked><span>${t}<small class="num">${v.toFixed(2)} ± ${((up + dn) / 2).toFixed(2)}</small></span><span class="track"><i class="z"></i><i class="e" style="left:${X(v - dn)}%;width:${X(v + up) - X(v - dn)}%"></i><i class="d" style="left:${X(v)}%"></i></span></label>`).join("");
+  drawTop();
+}
+$("picks").onchange = (e) => { const i = +e.target.id.slice(3); e.target.checked ? off.delete(i) : off.add(i); drawTop(); };
+$("y2020").onclick = () => setYear("2020"); $("y2026").onclick = () => setYear("2026");
+setYear("2026");
+{
+  const t = R.top.lifetime, s = R.top.string, sh = R.top.shares, q = R.claim.search, yo = (x) => (x * 1e25).toFixed(1) + " × 10⁻²⁵ s";
+  $("race").innerHTML = `<div>Top quark decays: <b class="num">${yo(t)}</b></div><div class="bar h" style="width:${(100 * t) / s}%"></div><div style="margin-top:10px">String takes hold: about <b class="num">${yo(s)}</b></div><div class="bar" style="width:100%;margin-bottom:14px"></div>`;
+  $("shares").textContent = `Bottom quark ${(100 * sh.bottom).toFixed(1)}%, strange ${(100 * sh.strange).toFixed(2)}%, down ${(100 * sh.down).toFixed(3)}%, each with a W boson.`;
+  $("claim").innerHTML = `<div>NA49, CERN: <b class="num">${R.claim.xi_minus.toLocaleString("en")}</b> Ξ⁻, peak reported</div><div class="bar h" style="width:max(3px,${(100 * R.claim.xi_minus) / q.xi_minus}%)"></div><div style="margin-top:10px">E690, Fermilab: <b class="num">about ${q.xi_minus.toLocaleString("en")}</b> Ξ⁻, no peak</div><div class="bar" style="width:100%"></div>`;
+}
+
 /* ---- the book ---- */
-const contents = () => `<h1>The book</h1><p>Six short chapters that build up to the live session, then four on the CERN data. Each one is a notebook that runs in the repository; this is its executed copy.</p><ul class="chap">${R.book.map((c) => `<li><a href="#book-${c.id}"><b>${c.title}</b><span>${c.blurb}</span></a></li>`).join("")}</ul>`;
+const contents = () => `<h1>The book</h1><p>Six short chapters that build up to the live session, then five on the quarks and the CERN data. Each one is a notebook that runs in the repository; this is its executed copy.</p><ul class="chap">${R.book.map((c) => `<li><a href="#book-${c.id}"><b>${c.title}</b><span>${c.blurb}</span></a></li>`).join("")}</ul>`;
 const math = () => { if (!$("view-book").hidden) window.renderMathInElement?.($("page"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], ignoredTags: ["pre", "code", "script"], throwOnError: false }); };
 addEventListener("load", math);
 async function route() {

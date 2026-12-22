@@ -1,6 +1,148 @@
 /* Written by scripts/build_site.py --record. Do not edit. */
 "use strict";
 var RECORDED = {
+ "top": {
+  "sets": {
+   "2026": {
+    "quoted": [
+     172.6,
+     0.27,
+     1.5
+    ],
+    "rows": [
+     [
+      "ATLAS, boosted top",
+      172.95,
+      0.53,
+      0.53
+     ],
+     [
+      "ATLAS and CMS, 7 and 8 TeV",
+      172.52,
+      0.33105890714493696,
+      0.33105890714493696
+     ],
+     [
+      "ATLAS, lepton pairs",
+      174.41,
+      0.8100617260431454,
+      0.8100617260431454
+     ],
+     [
+      "CMS, lepton and jets",
+      171.77,
+      0.37,
+      0.37
+     ],
+     [
+      "CMS, boosted top",
+      173.06,
+      0.835224520712844,
+      0.835224520712844
+     ],
+     [
+      "CMS, single top",
+      172.13,
+      0.76,
+      0.77
+     ],
+     [
+      "CMS, boosted jet mass",
+      172.6,
+      2.5,
+      2.5
+     ],
+     [
+      "CMS, all jets",
+      172.34,
+      0.7280109889280518,
+      0.7280109889280518
+     ],
+     [
+      "CMS, two leptons",
+      172.33,
+      0.67468511173732,
+      0.7334848328356899
+     ],
+     [
+      "Tevatron, CDF and D0",
+      174.3,
+      0.6435060217278468,
+      0.6435060217278468
+     ]
+    ]
+   },
+   "2020": {
+    "quoted": [
+     172.76,
+     0.3,
+     1.2
+    ],
+    "rows": [
+     [
+      "ATLAS, 7 and 8 TeV",
+      172.69,
+      0.48020828814171873,
+      0.48020828814171873
+     ],
+     [
+      "CMS, leptons and jets",
+      172.26,
+      0.61400325732035,
+      0.61400325732035
+     ],
+     [
+      "CMS, two leptons",
+      172.33,
+      0.67468511173732,
+      0.7334848328356899
+     ],
+     [
+      "CMS, single top 2017",
+      172.95,
+      1.2384667940643381,
+      1.207393887677091
+     ],
+     [
+      "CMS, 7 and 8 TeV",
+      172.44,
+      0.48764741360946434,
+      0.48764741360946434
+     ],
+     [
+      "Tevatron, CDF and D0",
+      174.3,
+      0.6435060217278468,
+      0.6435060217278468
+     ]
+    ]
+   }
+  },
+  "lifetime": 4.891958361813469e-25,
+  "string": 1.5638808685931947e-24,
+  "shares": {
+   "bottom": 0.9982305546052473,
+   "strange": 0.0016949685118098367,
+   "down": 7.44768829429319e-05
+  }
+ },
+ "claim": {
+  "mass": 1862,
+  "error": 2,
+  "significance": 4.0,
+  "xi_minus": 1640,
+  "search": {
+   "xi_minus": 513000,
+   "xi1530": 93728,
+   "limit_events": 310,
+   "limits_percent": {
+    "Xi- pi-": 0.3,
+    "Xi- pi+": 1.1,
+    "anti-Xi+ pi-": 1.3,
+    "anti-Xi+ pi+": 1.3
+   }
+  }
+ },
  "glueLive": {
   "L": 6,
   "T": 8,
@@ -365,7 +507,12 @@ var RECORDED = {
   {
    "id": "a4_exotic_baryons",
    "title": "A4. Exotic baryons: what could five quarks give us?",
-   "blurb": "Five pentaquarks and the masses they sit near."
+   "blurb": "Five pentaquarks, and one that was not there."
+  },
+  {
+   "id": "a5_the_top_quark",
+   "title": "A5. The top quark, which never waits",
+   "blurb": "Two official averages, repeated, and a quark too quick for the string."
   }
  ]
 };
