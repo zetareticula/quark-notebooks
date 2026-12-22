@@ -8,7 +8,7 @@ This is the hands-on companion to [yang-mills-vortex](https://github.com/zetaret
 - **Book.** Six short notebooks explain what the dashboard shows. Five more cover the quarks and the CERN data.
 - **Plan.** [docs/DESIGN.md](docs/DESIGN.md) says what each statement in the manuscript lets us measure. [docs/METRICS.md](docs/METRICS.md) lists every metric and its rule.
 
-**The mass gap and confinement are not proved, here or in the manuscript.** Everything below runs at one grid spacing.
+**Status.** The manuscript labels each step proved, conditional or open. The key uniform estimates are among the open ones. Everything below runs at one grid spacing, so it checks code, exact identities and calibrations. It does not test those estimates.
 
 ## What we found
 
