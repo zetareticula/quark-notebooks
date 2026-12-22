@@ -6,6 +6,8 @@
 
 import argparse
 import copy
+import difflib
+import re
 import sys
 from pathlib import Path
 
@@ -15,12 +17,21 @@ from nbclient import NotebookClient
 BOOK = Path(__file__).resolve().parents[1] / "book"
 
 
+NUMBER = re.compile(r"[-+]?\d+(\.\d+)?(e[-+]?\d+)?")
+
+
 def text(nb):
-    return [
-        "".join(o.get("text", "") for o in c.get("outputs", []) if o.output_type == "stream")
-        for c in nb.cells
-        if c.cell_type == "code"
-    ]
+    """Printed output per code cell. In cells tagged "simulated" the numbers are masked: the last
+    digits of a NumPy simulation depend on the processor. The tests check those numbers."""
+    out = []
+    for c in nb.cells:
+        if c.cell_type != "code":
+            continue
+        t = "".join(o.get("text", "") for o in c.get("outputs", []) if o.output_type == "stream")
+        if "simulated" in c.metadata.get("tags", []):
+            t = re.sub(r"[ \t]+", " ", NUMBER.sub("#", t))
+        out.append(t)
+    return out
 
 
 def main() -> int:
@@ -36,6 +47,11 @@ def main() -> int:
         same = text(nb) == text(old)
         bad += a.check and not same
         print(f"{path.name}: ran{'' if same else ', text output differs from the committed copy'}")
+        for new, was in zip(text(nb), text(old), strict=True):
+            if new != was:
+                print(
+                    *difflib.unified_diff(was.splitlines(), new.splitlines(), lineterm=""), sep="\n"
+                )
         if a.html:
             from nbconvert import HTMLExporter
 
