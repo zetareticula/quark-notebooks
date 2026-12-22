@@ -16,6 +16,7 @@ An introduction to the manuscript *Spectral Isolation, Area-Law Decay, and the C
 | Cost of a twist, F = −log E[e^(−Y)], 4⁴ | 0.850 ± 0.013 | 0.814 ± 0.025, manuscript (1.3 errors apart) |
 | The same, forward and in reverse | 0.875 ± 0.024, 0.860 ± 0.026 | each other |
 | Cost of a twist, 6⁴ | 0.064 ± 0.048 | 0.126 ± 0.044, manuscript (1.0 errors apart) |
+| Table 15, 4⁴, stage λ = 0.574 | −10.43 ± 0.04; ten fresh runs of the manuscript's own code give −10.44 ± 0.03 | −10.70 ± 0.08, manuscript, which looks like an unlucky draw |
 | Glueball mass, SU(2), 8⁴, first and second time step | 3.87 ± 0.03, 3.24 ± 0.11 √σ | 3.781 ± 0.023 √σ on an infinitely fine grid, published |
 | Ghost quark factor | 1, to 10⁻¹⁵ | exactly 1, Proposition 16.10 |
 | Shadow, change to any plaquette | 0 | exactly 0, Theorem 3.87 |
@@ -47,6 +48,7 @@ The recorded runs in `data/runs` came from `session.js` with these options:
 | `glue8.json` | `--only glue --glue 8x8 --rounds 2400` |
 | `glue6.json` | `--only glue --glue 6x8 --rounds 4000 --seed 424242` |
 | `twist4_a.json`, `twist4_b.json` | `--only twist --twist 4 --rounds 2500 --seed 101`, and `--seed 202` |
+| `table15_rerun.json` | the manuscript's `twist.py`, original seed and ten fresh ones |
 | `twist6.json` | `--only twist --twist 6 --rounds 1000 --seed 303` |
 
 ## Data and credit
