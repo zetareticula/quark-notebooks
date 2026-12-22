@@ -21,10 +21,10 @@ function loop(mine) {
   while (performance.now() - t0 < 500) { S.stepGlue(4); S.stepTwist(4); }
   S.stepExtras();
   S.reportGlue();
-  const nodes = S.twist[0].run.n ? S.reportTwist() : [];
+  const tw = S.twist[0].run.n ? S.reportTwist() : { slope: [], vertebrae: [] };
   S.reportExtras();
   const links = 4 * (S.glue.V * S.glue.sweeps + 10 * S.twist[0].lat.V * S.twist[0].lat.sweeps);
-  postMessage({ type: "tick", nodes, slice: slice(), events: S.seq - before, ms: performance.now() - t0,
+  postMessage({ type: "tick", nodes: tw.slope, spine: tw.vertebrae, slice: slice(), events: S.seq - before, ms: performance.now() - t0,
     sweeps: S.glue.sweeps + S.twist.reduce((a, x) => a + x.lat.sweeps, 0), links });
   setTimeout(loop, 150, mine); // leave the phone some rest
 }

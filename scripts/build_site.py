@@ -11,7 +11,6 @@ import shutil
 from pathlib import Path
 
 import nbformat
-import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 BLURBS = {
@@ -44,9 +43,18 @@ def record():
 
     def twist(name):
         r = run(name, "twist")
-        w = np.polynomial.legendre.leggauss(10)[1] / 2
-        d = np.array([n[1:3] for n in r["nodes"]])
-        return {**r, "F": [float(w @ d[:, 0]), float(np.hypot.reduce(w * d[:, 1]))]}
+        return {**r, "F": [r["log"]["middle"]["value"], r["log"]["middle"]["err"]]}
+
+    def pool(a, b):
+        """Mean of two independent runs of equal length; the steps shown are those of the first."""
+        log = {
+            k: {
+                "value": (a["log"][k]["value"] + b["log"][k]["value"]) / 2,
+                "err": (a["log"][k]["err"] ** 2 + b["log"][k]["err"] ** 2) ** 0.5 / 2,
+            }
+            for k in a["log"]
+        }
+        return {**a, "log": log, "F": [log["middle"]["value"], log["middle"]["err"]]}
 
     cern = cern_bridge()
     means = {k: weighted_mean(v) for k, v in CANDIDATES.items()}
@@ -70,7 +78,7 @@ def record():
         "claim": {**CLAIM_1862, "search": SEARCH_E690},
         "glueLive": run("glue6", "glue"),
         "glueLarge": run("glue8", "glue"),
-        "twist4": twist("twist4"),
+        "twist4": pool(twist("twist4_a"), twist("twist4_b")),
         "twist6": twist("twist6"),
         "cern": cern,
         "book": chapters,

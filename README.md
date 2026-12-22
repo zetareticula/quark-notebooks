@@ -13,9 +13,9 @@ An introduction to the manuscript *Spectral Isolation, Area-Law Decay, and the C
 | Check | This repository | Reference |
 |---|---|---|
 | Average plaquette, β = 2.3 | 0.6027 ± 0.0001 (6³ × 8) | 0.6030 ± 0.0007 (6⁴), manuscript |
-| Cost of a twist, 4⁴, long run | 0.884 ± 0.026 | 0.814 ± 0.025, manuscript (2.0 errors apart) |
-| The same, mean of eight other runs | 0.857 ± 0.021 | 0.814 ± 0.025, manuscript (1.3 errors apart) |
-| Cost of a twist, 6⁴ | 0.059 ± 0.044 | 0.126 ± 0.044, manuscript (1.1 errors apart) |
+| Cost of a twist, F = −log E[e^(−Y)], 4⁴ | 0.850 ± 0.013 | 0.814 ± 0.025, manuscript (1.3 errors apart) |
+| The same, forward and in reverse | 0.875 ± 0.024, 0.860 ± 0.026 | each other |
+| Cost of a twist, 6⁴ | 0.064 ± 0.048 | 0.126 ± 0.044, manuscript (1.0 errors apart) |
 | Glueball mass, SU(2), 8⁴, first and second time step | 3.87 ± 0.03, 3.24 ± 0.11 √σ | 3.781 ± 0.023 √σ on an infinitely fine grid, published |
 | Ghost quark factor | 1, to 10⁻¹⁵ | exactly 1, Proposition 16.10 |
 | Shadow, change to any plaquette | 0 | exactly 0, Theorem 3.87 |
@@ -46,8 +46,8 @@ The recorded runs in `data/runs` came from `session.js` with these options:
 |---|---|
 | `glue8.json` | `--only glue --glue 8x8 --rounds 2400` |
 | `glue6.json` | `--only glue --glue 6x8 --rounds 4000 --seed 424242` |
-| `twist4.json` | `--only twist --twist 4 --rounds 1000` |
-| `twist6.json` | `--only twist --twist 6 --rounds 1000` |
+| `twist4_a.json`, `twist4_b.json` | `--only twist --twist 4 --rounds 2500 --seed 101`, and `--seed 202` |
+| `twist6.json` | `--only twist --twist 6 --rounds 1000 --seed 303` |
 
 ## Data and credit
 

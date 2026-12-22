@@ -28,6 +28,7 @@ class Session {
     this.twist = this.nodes.x.map((lambda, i) => ({
       lat: new Lattice({ L: twistL, beta, lambda, seed: seed + 101 * (i + 1) }), run: new Running(), warm: 200,
     }));
+    this.spine = new TwistSpine(this.nodes.x);
     // 3. and 4. Ghost and shadow act on a small companion lattice.
     this.small = new Lattice({ L: 2, beta, seed: seed + 7 });
     this.ghostMax = 0; this.ghostN = 0; this.shadowMax = 0; this.shadowBad = 0; this.shadowN = 0;
@@ -71,18 +72,31 @@ class Session {
   }
 
   stepTwist(n = 20) {
-    for (const x of this.twist) for (let i = 0; i < n; i++) {
-      x.lat.update(2);
-      if (x.lat.sweeps > x.warm) x.run.push(x.lat.twistD());
-    }
+    this.twist.forEach((x, j) => {
+      for (let i = 0; i < n; i++) {
+        x.lat.update(2);
+        if (x.lat.sweeps <= x.warm) continue;
+        const Y = x.lat.twistD();
+        x.run.push(Y); this.spine.push(j, Y);
+      }
+    });
+  }
+  /* The mean of Y summed by quadrature: the manuscript's route, kept as a cross-check. */
+  quadrature() {
+    let value = 0, v = 0;
+    this.twist.forEach((x, i) => { value += this.nodes.w[i] * x.run.mean; v += (this.nodes.w[i] * x.run.err) ** 2; });
+    return { value, err: Math.sqrt(v) };
   }
   reportTwist() {
-    let F = 0, v = 0;
-    this.twist.forEach((x, i) => { F += this.nodes.w[i] * x.run.mean; v += (this.nodes.w[i] * x.run.err) ** 2; });
-    const err = Math.sqrt(v), n = this.twist[0].run.n, ref = PAPER.twist[this.twistL], z = Math.exp(-F);
-    this.emit("ym_twist_free_energy", F, { err, n, ref: ref ? ref.value : null, refErr: ref ? ref.err : null });
-    this.emit("ym_flux_probability", (1 - z) / 2, { err: (z * err) / 2, n });
-    return this.twist.map((x) => ({ lambda: x.lat.lambda, mean: x.run.mean, err: x.run.err }));
+    const n = this.twist[0].run.n, ref = PAPER.twist[this.twistL], r = this.spine.results(), z = Math.exp(-r.middle.value);
+    const against = { n, ref: ref ? ref.value : null, refErr: ref ? ref.err : null }, q = this.quadrature();
+    this.emit("ym_twist_free_energy", r.middle.value, { err: r.middle.err, ...against });
+    this.emit("ym_twist_forward", r.forward.value, { err: r.forward.err, n });
+    this.emit("ym_twist_reverse", r.reverse.value, { err: r.reverse.err, n });
+    this.emit("ym_twist_reversal_gap", r.gap.value, { err: r.gap.err, n, ref: 0, refErr: 0 });
+    this.emit("ym_twist_quadrature", q.value, { err: q.err, ...against });
+    this.emit("ym_flux_probability", (1 - z) / 2, { err: (z * r.middle.err) / 2, n });
+    return { slope: this.twist.map((x) => ({ lambda: x.lat.lambda, mean: x.run.mean, err: x.run.err })), vertebrae: this.spine.vertebrae() };
   }
 
   stepExtras(n = 1) {
@@ -132,6 +146,7 @@ if (typeof require !== "undefined" && require.main === module) {
       glueRatio: Array.from({ length: S.glueC.half + 1 }, (_, t) => Object.values(S.glueC.ratio(t))),
       glueMass: [0, 1, 2].map((t) => Object.values(S.glueC.mass(t))),
       fluxMass: [0, 1, 2, 3].map((t) => Object.values(S.fluxC.mass(t))) },
-    twist: { L: S.twistL, beta: PAPER.beta, nodes: S.twist.map((x) => [x.lat.lambda, x.run.mean, x.run.err, x.run.n]) } }, null, 1));
+    twist: { L: S.twistL, beta: PAPER.beta, nodes: S.twist.map((x) => [x.lat.lambda, x.run.mean, x.run.err, x.run.n]),
+      quadrature: S.quadrature(), log: S.spine.results(), vertebrae: S.spine.vertebrae() } }, null, 1));
   process.exitCode = Object.values(last).some((e) => e.status === "alert") ? 1 : 0;
 }

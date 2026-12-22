@@ -18,9 +18,15 @@ Source: *Spectral Isolation, Area-Law Decay, and the Continuum Limit of a Class 
 | A ghost quark cancels exactly (Prop. 16.10, Cor. 16.11) | The factor (det M)²/abs(det M)² on simulated fields | Within 10⁻¹⁰ of 1 | Anything about the gap |
 | The shadow has the same local physics (Thm 3.87, Prop. 16.1) | Change in every plaquette when a random flat Z₂ field is added | Exactly 0 | Larger loops are covered by the proof, not by this check |
 | The shadow admits no twisted field (Thm 3.87) | Product of hidden signs over a closed surface | Always +1 | |
-| Twist cost, Table 15 and the twist table | F by ten-point quadrature on 4⁴, β = 2.3 | Within 4 combined errors of 0.814 ± 0.025 | Behaviour on finer grids |
+| Twist cost, Table 15 and the twist table | F = −log E[e^(−Y)] on 4⁴, β = 2.3, in nine steps measured forward and in reverse. The mean-of-Y quadrature is a cross-check | Within 4 combined errors of 0.814 ± 0.025 | Behaviour on finer grids |
 | Average plaquette, `mc_su2.json` | Average over a 6³ × 8 lattice | Within 4 combined errors of 0.6030 ± 0.0007 | |
 | Glueball calibration (section 0.3.2) | SU(2) scalar mass from smeared plaquette correlators | Within 4 combined errors of our own long run | The SU(3) number, or the limit of a fine grid |
+
+## Why the twist cost is a logarithm
+
+The definition is F = −log E[e^(−Y)], with Y the twist action (f(λ) = log E[e^(−λY)] in Remark 3.22, with F = −f(1)). The average of Y is only the slope of f. Early versions of this project summed that slope and never touched the exponential. The two agree on perfect data, but a sum of slopes cannot reveal poor overlap between stages.
+
+Now each step between neighbouring lattices is computed from exponentials twice, from the less twisted side and from the more twisted side. The second is the first with the roles of the two measures exchanged. If a step were too long, the two would disagree, and `ym_twist_reversal_gap` would show it.
 
 ## Three ideas people expect to give a glueball mass
 

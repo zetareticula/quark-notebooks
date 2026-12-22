@@ -4,7 +4,7 @@
  * Conventions follow the manuscript, section "Numerical record":
  *   action  S = beta * sum_p (1 - 1/2 Tr U_p), links stored as unit quaternions
  *   twist   plaquettes of the (0,1) plane at x0 = x1 = 0 carry coupling beta (1 - 2 lambda)
- *   D       = 2 beta * sum over those plaquettes of 1/2 Tr U_p, so F = -log z = int_0^1 <D> dlambda
+ *   D       = 2 beta * sum over those plaquettes of 1/2 Tr U_p, the twist action Y; F = -log z = -log E[e^{-Y}]
  * L (space) and T (time, direction 0) must be even: the checkerboard update needs it.
  */
 "use strict";
@@ -413,6 +413,74 @@ class Correlator {
   ratio(t) { return this.jackknife((c) => c[t] / c[0]); }
 }
 
+/* ---------- the twist cost as a logarithm of expectations ---------- */
+
+/* F = -log E[e^{-Y}], with Y the twist action. One step from lambda = 0 to 1 is hopeless, so the
+ * path is cut into steps ("vertebrae") between neighbouring lattices i and i+1, d = step length:
+ *   forward   -log E_i[e^{-d Y}]                              seen from the less twisted side
+ *   reverse   +log E_{i+1}[e^{+d Y}]                          seen from the more twisted side
+ *   middle    log E_{i+1}[e^{+d Y/2}] - log E_i[e^{-d Y/2}]   both sides meet half way
+ * Each one is exact on average over infinite data. No mean of Y and no quadrature is used.
+ * The path starts at 0 and ends at 1, outside the outermost lattices; those two end pieces
+ * can be seen from one side only. */
+class TwistSpine {
+  constructor(lambdas) {
+    this.x = lambdas;
+    const K = lambdas.length;
+    this.before = lambdas.map((x, i) => x - (i ? lambdas[i - 1] : 0));
+    this.after = lambdas.map((x, i) => (i < K - 1 ? lambdas[i + 1] : 1) - x);
+    // Per lattice: E[e^{+bY}], E[e^{+bY/2}], E[e^{-aY}], E[e^{-aY/2}], b and a the steps either side
+    this.nodes = lambdas.map(() => ({ bins: [], size: 1, k: 0, n: 0, acc: new Float64Array(4) }));
+  }
+  push(i, Y) {
+    const q = this.nodes[i], b = this.before[i], a = this.after[i];
+    q.acc[0] += Math.exp(b * Y); q.acc[1] += Math.exp((b * Y) / 2);
+    q.acc[2] += Math.exp(-a * Y); q.acc[3] += Math.exp((-a * Y) / 2);
+    q.n++;
+    if (++q.k < q.size) return;
+    q.bins.push(q.acc.map((v) => v / q.size)); q.acc = new Float64Array(4); q.k = 0;
+    if (q.bins.length === 64) {
+      q.bins = Array.from({ length: 32 }, (_, j) => q.bins[2 * j].map((v, c) => (v + q.bins[2 * j + 1][c]) / 2));
+      q.size *= 2;
+    }
+  }
+  /* f maps the four means of lattice i to a number; returns its value and jackknife error. */
+  node(i, f) {
+    const B = this.nodes[i].bins, n = B.length;
+    if (n < 8) return { value: NaN, err: NaN };
+    const tot = new Float64Array(4);
+    for (const b of B) b.forEach((v, c) => (tot[c] += v));
+    const jk = B.map((b) => f(tot.map((v, c) => (v - b[c]) / (n - 1)))), m = jk.reduce((a, v) => a + v, 0) / n;
+    const full = f(tot.map((v) => v / n));
+    return { value: n * full - (n - 1) * m, err: Math.sqrt(((n - 1) / n) * jk.reduce((a, v) => a + (v - m) ** 2, 0)) };
+  }
+  /* Sums over independent lattices, so errors add in quadrature. */
+  total(f) {
+    let value = 0, v = 0;
+    this.x.forEach((_, i) => { const r = this.node(i, (m) => f(m, i)); value += r.value; v += r.err ** 2; });
+    return { value, err: Math.sqrt(v) };
+  }
+  results() {
+    const last = this.x.length - 1, L = Math.log;
+    return {
+      middle: this.total((m, i) => (i ? L(m[1]) : L(m[0])) - (i < last ? L(m[3]) : L(m[2]))),
+      forward: this.total((m, i) => (i ? 0 : L(m[0])) - L(m[2])),
+      reverse: this.total((m, i) => L(m[0]) - (i < last ? 0 : L(m[2]))),
+      gap: this.total((m, i) => (i < last ? -L(m[2]) : 0) - (i ? L(m[0]) : 0)), // forward - reverse
+    };
+  }
+  vertebrae() {
+    const out = [], q = (a, b) => Math.hypot(a, b);
+    for (let i = 0; i < this.x.length - 1; i++) {
+      const f = this.node(i, (m) => -Math.log(m[2])), r = this.node(i + 1, (m) => Math.log(m[0]));
+      const a = this.node(i, (m) => -Math.log(m[3])), b = this.node(i + 1, (m) => Math.log(m[1]));
+      out.push({ from: this.x[i], to: this.x[i + 1], forward: [f.value, f.err], reverse: [r.value, r.err],
+        middle: [a.value + b.value, q(a.err, b.err)] });
+    }
+    return out;
+  }
+}
+
 /* Gauss-Legendre nodes and weights on [0, 1]; ten nodes reproduce the manuscript's table. */
 function gaussLegendre(n) {
   const x = [], w = [];
@@ -431,5 +499,5 @@ function gaussLegendre(n) {
   return { x, w };
 }
 
-const api = { makeRng, Lattice, ghostDeterminant, flatField, shadowCheck, Running, Correlator, gaussLegendre };
+const api = { makeRng, Lattice, ghostDeterminant, flatField, shadowCheck, Running, Correlator, TwistSpine, gaussLegendre };
 if (typeof module !== "undefined") module.exports = api;

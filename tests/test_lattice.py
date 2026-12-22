@@ -141,6 +141,22 @@ def session(*args):
 
 
 @needs_node
+def test_twist_spine_on_a_solvable_path():
+    """Gaussian Y whose tilted laws are known: F = mu - s^2 / 2 = 0.5, by all three routes."""
+    r = node(
+        "const r=E.makeRng(5),x=E.gaussLegendre(10).x;"
+        "const g=()=>Math.sqrt(-2*Math.log(r()))*Math.cos(2*Math.PI*r());"
+        "const S=new E.TwistSpine(x);"
+        "x.forEach((l,j)=>{for(let i=0;i<40000;i++)S.push(j,45.5-90*l+Math.sqrt(90)*g())});"
+        "out(S.results())"
+    )
+    for k in ("middle", "forward", "reverse"):
+        assert r[k]["err"] < 0.05
+        assert abs(r[k]["value"] - 0.5) < 4 * r[k]["err"], k
+    assert abs(r["gap"]["value"]) < 4 * r["gap"]["err"]
+
+
+@needs_node
 def test_session_is_healthy_and_repeatable(tmp_path):
     prom = tmp_path / "m.prom"
     res, events = session("--rounds", "40", "--prom", str(prom))

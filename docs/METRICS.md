@@ -12,7 +12,11 @@ Each observation is one JSON event:
 | Name | Meaning | Unit | Alert when |
 |---|---|---|---|
 | `ym_plaquette` | Average plaquette, 6³ × 8, β = 2.3 | none | pull beyond 4 against the manuscript |
-| `ym_twist_free_energy` | Cost of one twist, F = −log z, 4⁴ | none | pull beyond 4 against the manuscript |
+| `ym_twist_free_energy` | Cost of one twist, F = −log E[e^(−Y)], 4⁴. Each step measured from both sides, meeting half way | none | pull beyond 4 against the manuscript |
+| `ym_twist_forward` | The same F, every step seen from its less twisted side | none | not judged |
+| `ym_twist_reverse` | The same F, every step seen from its more twisted side | none | not judged |
+| `ym_twist_reversal_gap` | Forward minus reverse over the steps seen from both sides | none | pull beyond 4 against 0 |
+| `ym_twist_quadrature` | F from averages of Y, summed by ten-point quadrature, as in the manuscript's table | none | pull beyond 4 against the manuscript |
 | `ym_flux_probability` | Chance of one unit of flux, (1 − z)/2 | none | not judged |
 | `ym_glueball_mass_t0` | Scalar glueball, first time step. Runs a little high | √σ | pull beyond 4 against our long run |
 | `ym_glueball_mass_t1` | The same, second time step. Noisier, closer to the true mass | √σ | pull beyond 4 against our long run |

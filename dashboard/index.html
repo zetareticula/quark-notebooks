@@ -70,10 +70,11 @@ svg text{fill:var(--mute);font-size:13px;font-family:inherit}svg .k{fill:var(--i
   <p>Each line is this session’s running average. The grey band is the reference. A simulation is random, so early values wander, and the error should shrink as data arrives.</p>
   <div class="charts">
     <div><h3>Average plaquette</h3><div class="big num" id="v-plaq">warming up</div><svg id="c-plaq" height="190" role="img" aria-label="Running average plaquette against the manuscript value"></svg><small>Smallest loop on the lattice. Band: manuscript, 0.6030 ± 0.0007.</small></div>
-    <div><h3>Cost of a twist, F</h3><div class="big num" id="v-twist">warming up</div><svg id="c-twist" height="190" role="img" aria-label="Running twist free energy against the manuscript value"></svg><small>What it costs to thread one unit of flux through a 4 by 4 by 4 by 4 box. Band: manuscript, 0.814 ± 0.025.</small></div>
+    <div><h3>Cost of a twist, F</h3><div class="big num" id="v-twist">warming up</div><svg id="c-twist" height="190" role="img" aria-label="Running twist free energy against the manuscript value"></svg><small>F = −log E[e<sup>−Y</sup>], where Y is the extra energy of one unit of flux in a 4 by 4 by 4 by 4 box. Band: manuscript, 0.814 ± 0.025.</small></div>
     <div><h3>Glueball mass</h3><div class="big num" id="v-glue">warming up</div><svg id="c-glue" height="190" role="img" aria-label="Running glueball mass estimate against this project's long run"></svg><small>In units of √σ, the strength of the flux tube. Read at the shortest time step, so it sits a little high. Band: our own long run.</small></div>
   </div>
-  <div style="margin-top:28px"><h3>The twist, step by step</h3><p>F is an area: the average of this curve from no twist (0) to a full twist (1). Rings are the manuscript’s Table 15. Dots are this session.</p><svg id="c-nodes" height="240" role="img" aria-label="Twist integrand at ten steps, this session against the manuscript" style="width:100%;overflow:visible"></svg></div>
+  <div style="margin-top:28px"><h3>The backbone of the twist</h3><p>No single simulation can average e<sup>−Y</sup> from no twist to a full one, because the fields that matter almost never turn up. So the path is cut into short steps, like vertebrae. Each is measured from both ends: forward from the less twisted side, in reverse from the more twisted side. The two must agree.</p><p class="num" id="spinesum"></p><svg id="c-spine" height="372" role="img" aria-label="Cost of each step of the twist, measured forward and in reverse" style="width:100%;overflow:visible"></svg><small>Bars are the cost of each step with both sides combined. Rings are forward, dots are reverse. The two short end pieces of the path can be seen from one side only and are left out of the picture, not of the sum.</small></div>
+  <div style="margin-top:28px"><h3>The slope, against the manuscript</h3><p>The average of Y at each stage is only the slope of the logarithm above. It is the number the manuscript tabulates, so it makes a good cross-check. Rings are the manuscript’s Table 15. Dots are this session.</p><svg id="c-nodes" height="240" role="img" aria-label="Twist integrand at ten steps, this session against the manuscript" style="width:100%;overflow:visible"></svg></div>
 </section>
 
 <section class="band">
@@ -157,12 +158,16 @@ const $ = (id) => document.getElementById(id), last = {}, hist = {}, log = [];
 const sci = (x) => (x === 0 ? "0" : x.toExponential(0).replace("e-", " × 10⁻").replace(/⁻(\d+)/, (_, d) => "⁻" + [...d].map((c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]).join("")));
 const pm = (e, d) => (!e || e.status === "warming" ? null : `${e.value.toFixed(d)} ± ${e.err.toFixed(d)}`);
 const a = PAPER.aSqrtSigma.value, R = RECORDED;
-let seed = 20261221, paused = false, broken = false, worker = null, nodes = [];
+let seed = 20261221, paused = false, broken = false, worker = null, nodes = [], spine = [];
 
 /* ---- the running session ---- */
 const RULES = {
   ym_plaquette: ["Average plaquette", 4, "Within 4 errors of the manuscript"],
-  ym_twist_free_energy: ["Cost of a twist, F", 3, "Within 4 errors of the manuscript"],
+  ym_twist_free_energy: ["Cost of a twist, F, both sides", 3, "Within 4 errors of the manuscript"],
+  ym_twist_forward: ["F, forward", 3, "Shown, not judged"],
+  ym_twist_reverse: ["F, reverse", 3, "Shown, not judged"],
+  ym_twist_reversal_gap: ["Forward minus reverse", 3, "Within 4 errors of 0"],
+  ym_twist_quadrature: ["F, summed from averages of Y", 3, "Within 4 errors of the manuscript"],
   ym_glueball_mass_t0: ["Glueball mass, first step", 2, "Within 4 errors of the long run"],
   ym_glueball_mass_t1: ["Glueball mass, second step", 2, "Within 4 errors of the long run"],
   ym_flux_energy: ["Energy of a flux tube", 3, "Shown, not judged"],
@@ -183,7 +188,7 @@ function onEvent(e) {
 }
 function start() {
   for (const o of [last, hist]) for (const k in o) delete o[k];
-  log.length = 0; nodes = []; broken = false; paused = false;
+  log.length = 0; nodes = []; spine = []; broken = false; paused = false;
   $("break").textContent = "Break the ghost"; $("break").setAttribute("aria-pressed", "false"); $("pause").textContent = "Pause";
   worker.postMessage({ type: "start", seed }); render();
 }
@@ -192,7 +197,7 @@ function boot() {
   worker.onerror = fail;
   worker.onmessage = ({ data }) => {
     if (data.type === "event") return onEvent(data.e);
-    nodes = data.nodes; drawField(data.slice);
+    nodes = data.nodes; spine = data.spine; drawField(data.slice);
     $("rate").textContent = `Seed ${seed}. ${data.sweeps.toLocaleString("en")} sweeps, ${(data.links / 1e6).toFixed(1)} million link updates, ${log.length.toLocaleString("en")} events.`;
     render();
   };
@@ -207,7 +212,7 @@ document.addEventListener("visibilitychange", () => worker?.postMessage({ type: 
 /* ---- numbers ---- */
 function render() {
   const all = Object.values(last), bad = all.filter((e) => e.status === "alert"), warm = all.filter((e) => e.status === "warming").length;
-  if (worker) $("state").textContent = paused ? "Paused" : bad.length ? `${bad.length} check${bad.length > 1 ? "s" : ""} to look at: ${bad.map((e) => RULES[e.name]?.[0] ?? e.name).join("; ")}` : warm || all.length < 9 ? "Running. Some instruments are still warming up." : "Running. All checks pass.";
+  if (worker) $("state").textContent = paused ? "Paused" : bad.length ? `${bad.length} check${bad.length > 1 ? "s" : ""} to look at: ${bad.map((e) => RULES[e.name]?.[0] ?? e.name).join("; ")}` : warm || all.length < 13 ? "Running. Some instruments are still warming up." : "Running. All checks pass.";
   const P = pm(last.ym_plaquette, 4), G = pm(last.ym_glueball_mass_t0, 2), F = pm(last.ym_twist_free_energy, 2);
   const fp = last.ym_flux_probability, flux = fp && fp.status !== "warming" ? `${(100 * fp.value).toFixed(0)}%` : null;
   const lf = (1 - Math.exp(-R.twist4.F[0])) / 2;
@@ -264,6 +269,15 @@ function drawNodes() {
     + nodes.filter((n) => Number.isFinite(n.mean)).map((n) => `<circle cx="${X(n.lambda)}" cy="${Y(n.mean)}" r="4.5" fill="var(--mark)"/>`).join("")
     + `<text x="${l}" y="${H - 6}">no twist</text><text x="${W}" y="${H - 6}" text-anchor="end">full twist</text>`;
 }
+function drawSpine() {
+  const el = $("c-spine"), W = el.clientWidth; if (!W) return;
+  const live = spine.length && spine.every((v) => Number.isFinite(v.middle[1])), V = live ? spine : R.twist4.vertebrae, sum = (k) => last["ym_twist_" + k];
+  const l = 92, X = (v) => l + ((v + 7) / 14) * (W - l - 8), c = "var(--mark)", h = "var(--hot)";
+  el.innerHTML = [-6, -3, 0, 3, 6].map((v) => `<line x1="${X(v)}" x2="${X(v)}" y1="0" y2="342" stroke="var(--line)" stroke-width="${v ? 1 : 2}"/><text x="${X(v)}" y="362" text-anchor="middle">${v}</text>`).join("")
+    + V.map((v, i) => { const y = 20 + i * 38, m = v.middle[0]; return `<text x="0" y="${y + 5}">${v.from.toFixed(2)} to ${v.to.toFixed(2)}</text><rect x="${Math.min(X(0), X(m))}" width="${Math.max(1, Math.abs(X(m) - X(0)))}" y="${y - 12}" height="24" rx="4" fill="${c}" opacity=".3"/><line x1="${X(v.forward[0] - v.forward[1])}" x2="${X(v.forward[0] + v.forward[1])}" y1="${y - 5}" y2="${y - 5}" stroke="${h}" stroke-width="2"/><circle cx="${X(v.forward[0])}" cy="${y - 5}" r="5" fill="none" stroke="${h}" stroke-width="2"/><line x1="${X(v.reverse[0] - v.reverse[1])}" x2="${X(v.reverse[0] + v.reverse[1])}" y1="${y + 6}" y2="${y + 6}" stroke="${c}" stroke-width="2"/><circle cx="${X(v.reverse[0])}" cy="${y + 6}" r="4.5" fill="${c}"/>`; }).join("");
+  const f = pm(sum("forward"), 2), r = pm(sum("reverse"), 2), b = pm(sum("free_energy"), 2), t = R.twist4.log;
+  $("spinesum").innerHTML = f && r && b ? `Whole path: forward <b>${f}</b>, reverse <b>${r}</b>, both sides <b>${b}</b>.` : `Recorded run, whole path: forward <b>${t.forward.value.toFixed(3)}</b>, reverse <b>${t.reverse.value.toFixed(3)}</b>, both sides <b>${t.middle.value.toFixed(3)}</b>.`;
+}
 function drawCern() {
   const el = $("cern"), W = el.clientWidth; if (!W) return;
   const B = R.cern, narrow = W < 560, rows = [
@@ -278,7 +292,7 @@ function draw() {
   trend("c-plaq", "ym_plaquette", PAPER.plaquette.value, PAPER.plaquette.err, 3, 0.004);
   trend("c-twist", "ym_twist_free_energy", 0.814, 0.025, 1, 0.3);
   trend("c-glue", "ym_glueball_mass_t0", R.glueLive.glueMass[0][0] / a, R.glueLive.glueMass[0][1] / a, 1, 0.8);
-  drawNodes(); drawCern();
+  drawSpine(); drawNodes(); drawCern();
 }
 const S = R.cern.sqrt_sigma_MeV;
 $("cerntext").textContent = `Quarks in a J/ψ or Υ are tied by a flux tube, so the spacing of their energy levels reveals its strength. Fitting real CMS collisions from 2011 gives √σ = ${S[0].toFixed(0)} ± ${Math.hypot(S[1], S[2]).toFixed(0)} MeV. Multiply by the lattice ratio 3.405 and you get a glueball mass to set beside two particles measured at CERN. All masses are in MeV.`;
