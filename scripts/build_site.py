@@ -1,0 +1,108 @@
+"""Assemble the dashboard and the book into build/site.
+
+--record  also rebuild dashboard/recorded.js from data/runs and the CMS fits
+"""
+
+import argparse
+import html
+import json
+import re
+import shutil
+from pathlib import Path
+
+import nbformat
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+BLURBS = {
+    "01_the_question": "What confinement and the mass gap are, and a first simulation.",
+    "02_flux_and_polymers": "The twist, the polymer expansion, and where proofs stop.",
+    "03_the_glueball": "How to weigh a particle made only of force.",
+    "04_ghost_and_shadow": "Why neither can change the glueball, and what the shadow teaches.",
+    "05_cern_to_glueball": "CMS collisions, a string tension, and two CERN candidates.",
+    "06_reading_the_live_session": "Events, pulls and alerts, replayed step by step.",
+    "a1_reading_cms_data": "Turning two muons into a mass.",
+    "a2_weighing_charm": "Why a plain average fails, and what to do instead.",
+    "a3_weighing_bottom": "Using charm to calibrate the detector.",
+    "a4_exotic_baryons": "Five pentaquarks and the masses they sit near.",
+}
+
+
+def title(nb):
+    return nb.cells[0].source.splitlines()[0].lstrip("# ")
+
+
+def record():
+    from quarkmean import weighted_mean
+    from quarkmean.cornell import CANDIDATES, cern_bridge
+
+    def run(name, key):
+        return json.loads((ROOT / "data/runs" / f"{name}.json").read_text())[key]
+
+    def twist(name):
+        r = run(name, "twist")
+        w = np.polynomial.legendre.leggauss(10)[1] / 2
+        d = np.array([n[1:3] for n in r["nodes"]])
+        return {**r, "F": [float(w @ d[:, 0]), float(np.hypot.reduce(w * d[:, 1]))]}
+
+    cern = cern_bridge()
+    means = {k: weighted_mean(v) for k, v in CANDIDATES.items()}
+    cern["candidates"] = {k: (m.mean, m.error) for k, m in means.items()}
+    chapters = [
+        {"id": p, "title": title(nbformat.read(ROOT / "book" / f"{p}.ipynb", 4)), "blurb": b}
+        for p, b in BLURBS.items()
+    ]
+    data = {
+        "glueLive": run("glue6", "glue"),
+        "glueLarge": run("glue8", "glue"),
+        "twist4": twist("twist4"),
+        "twist6": twist("twist6"),
+        "cern": cern,
+        "book": chapters,
+    }
+    (ROOT / "dashboard/recorded.js").write_text(
+        "/* Written by scripts/build_site.py --record. Do not edit. */\n"
+        f'"use strict";\nvar RECORDED = {json.dumps(data, indent=1)};\n'
+        'if (typeof module !== "undefined") module.exports = { RECORDED };\n'
+    )
+
+
+def chapter(path):
+    from nbconvert.filters import markdown2html
+
+    out = []
+    for c in nbformat.read(path, 4).cells:
+        if c.cell_type == "markdown":
+            page = markdown2html(c.source)
+            out.append(re.sub(r'<a class="anchor-link".*?</a>', "", page))
+            continue
+        out.append(
+            f"<details><summary>Show the code</summary><pre>{html.escape(c.source)}</pre></details>"
+        )
+        for o in c.outputs:
+            if o.output_type == "stream":
+                out.append(f'<pre class="out">{html.escape(o.text)}</pre>')
+            elif "image/png" in o.get("data", {}):
+                png = o.data["image/png"].replace("\n", "")
+                out.append(
+                    f'<p><img alt="Chart from this chapter" src="data:image/png;base64,{png}"></p>'
+                )
+    return "\n".join(out)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--record", action="store_true")
+    if ap.parse_args().record:
+        record()
+    site = ROOT / "build/site"
+    shutil.rmtree(site, ignore_errors=True)
+    shutil.copytree(ROOT / "dashboard", site)
+    (site / "book").mkdir()
+    for p in BLURBS:
+        (site / "book" / f"{p}.html").write_text(chapter(ROOT / "book" / f"{p}.ipynb"))
+    print(site, sorted(f.name for f in site.rglob("*") if f.is_file()))
+
+
+if __name__ == "__main__":
+    main()

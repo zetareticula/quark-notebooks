@@ -28,6 +28,9 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: pyproject.toml
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
       - run: pip install -e ".[test]"
       - run: ruff check .
       - run: ruff format --check .
@@ -43,12 +46,36 @@ jobs:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: pyproject.toml
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
       - run: pip install -e ".[book]"
-      - run: python scripts/run_book.py --check --html build/book
+      - run: python scripts/run_book.py --check
+      - run: python scripts/build_site.py
       - uses: actions/upload-artifact@v7
         with:
-          name: book-html
-          path: build/book
+          name: site
+          path: build/site
+
+  session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Live session, all checks must pass
+        run: node dashboard/session.js --rounds 200 --every 10 --prom metrics.prom > session.jsonl
+      - name: Control, a broken ghost must raise an alert
+        run: "! node dashboard/session.js --rounds 3 --only twist --break-ghost 0.1"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: session
+          path: |
+            session.jsonl
+            metrics.prom
 
   benchmark:
     runs-on: ubuntu-latest

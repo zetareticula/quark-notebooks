@@ -4,6 +4,8 @@ import numpy as np
 import pytest
 
 from quarkmean import DATASETS, fit_jpsi, fit_upsilon, fit_z, invariant_mass, load, opposite_sign
+from quarkmean.cornell import cern_bridge
+from quarkmean.lattice import Lattice
 from quarkmean.report import z_masses
 
 RNG = np.random.default_rng(0)
@@ -33,3 +35,11 @@ def test_fit_upsilon(benchmark):
 def test_fit_z(benchmark):
     m = np.asarray(z_masses())
     assert benchmark(fit_z, m).valid
+
+
+def test_string_tension_chain(benchmark):
+    assert benchmark(cern_bridge)["sqrt_sigma_MeV"][0] > 0
+
+
+def test_numpy_lattice_sweep(benchmark):
+    benchmark(Lattice(6, 2.3, 1).sweep)

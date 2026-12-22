@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "quarkmean"
 version = "0.1.0"
-description = "Weigh quarks with CERN open data: dimuon mass fits and pentaquark averages"
+description = "A live introduction to a Yang-Mills manuscript: lattice simulation, checks, and CERN data"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }

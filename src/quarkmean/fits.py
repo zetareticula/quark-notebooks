@@ -101,6 +101,24 @@ def fit_jpsi(mass, lo=2.85, hi=3.35, bins=100, tail=True) -> FitResult:
     return _run(edges, counts, model, bkg, start, lim, fixed)
 
 
+def fit_psi2s(mass, lo=3.5, hi=3.9, bins=40) -> FitResult:
+    """psi(2S), the next charm level up: one Gaussian on a smooth background."""
+    counts, edges, x, w, u = _hist(mass, lo, hi, bins)
+    n = counts.sum()
+
+    def bkg(nsig, mean, sigma, c0, c1, c2):
+        return bernstein(u, c0, c1, c2)
+
+    def model(nsig, mean, sigma, c0, c1, c2):
+        return nsig * w * gauss(x, mean, sigma) + bernstein(u, c0, c1, c2)
+
+    side = max(np.mean(np.r_[counts[:6], counts[-6:]]), 1.0)
+    start = dict(nsig=0.3 * n, mean=3.683, sigma=0.032, c0=side, c1=side, c2=side)
+    lim = dict(nsig=(0, n), mean=(3.63, 3.74), sigma=(0.01, 0.08))
+    lim |= dict(c0=(0, None), c1=(0, None), c2=(0, None))
+    return _run(edges, counts, model, bkg, start, lim)
+
+
 def fit_upsilon(mass, lo=8.6, hi=11.2, bins=130) -> FitResult:
     """Three Upsilon states: 1S mass, 2S-1S and 3S-1S splittings, width scaling with mass."""
     counts, edges, x, w, u = _hist(mass, lo, hi, bins)

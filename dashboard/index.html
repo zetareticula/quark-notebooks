@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yang–Mills live lattice</title>
+<meta name="claude:search" content="A live lattice gauge theory dashboard with an introductory book. A small SU(2) simulation runs in the browser and streams its plaquette, glueball mass and twist cost, with error bars, health checks and an event log. It compares Yang–Mills theory with a ghost quark and with its shadow, and sets glueball estimates beside CERN measurements. Petrol green and coral, with a moving picture of the gluon field.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1f22);--ink:light-dark(#0c2529,#e6f2ef);--mute:light-dark(#50686b,#9db8b6);--line:light-dark(#d9e4e2,#24464a);--soft:light-dark(#e9f3f0,#10302f);--mark:light-dark(#0d6a70,#5cc9c4);--hot:light-dark(#d8431c,#ff8463);--band:#0b4247;--ref:light-dark(#c9d8d5,#335559)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(16px,calc((100vw - 1180px)/2))}
+h1{font-size:clamp(32px,5.4vw,50px);line-height:1.05;margin:0 0 12px;letter-spacing:-.02em}h2{font-size:clamp(23px,3vw,31px);line-height:1.15;margin:0 0 8px}h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:66ch}a{color:var(--mark)}small,.mute{color:var(--mute);font-size:14px}
+button{font:600 16px/1 inherit;font-family:inherit;min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid currentColor;background:none;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #ff8463;outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 8px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-weight:400}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])'))c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex]?.textContent||''}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+nav{background:#0b4247;color:#fff;padding:6px max(16px,calc((100vw - 1180px)/2));display:flex;gap:20px;overflow-x:auto}nav a{color:#d3ebe5;text-decoration:none;flex:none;padding:11px 0;font-size:15px}nav a[aria-current]{color:#fff;box-shadow:inset 0 -3px #ff8463}
+.hero{background:var(--band);color:#fff;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p{color:#d3ebe5}.hero canvas{width:100%;display:block;image-rendering:auto;border-radius:6px;background:#062c30}.hero small{color:#a9cfc8}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 14px}.ctl .go{background:#ff8463;border-color:#ff8463;color:#1d0f0a}
+#state{font-weight:600;color:#fff}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<nav aria-label="Pages"><a href="#live">Live session</a><a href="#book">The book</a><a href="#checks">Checks and log</a></nav>
+<main id="view-live">
+<section class="band hero" id="live">
+  <div>
+    <h1>Ghost quark or shadow, the glueball stays the same</h1>
+    <p>A small gluon simulation is running in your browser right now. It tests what the manuscript proves about both, and streams every number with its error.</p>
+    <div class="ctl"><button class="go" id="pause">Pause</button><button id="restart">New seed</button><button id="break" aria-pressed="false">Break the ghost</button></div>
+    <p id="state" role="status">Starting the simulation</p>
+    <small class="num" id="rate">Seed 20261221</small>
+  </div>
+  <figure style="margin:0"><canvas id="field" width="640" height="330" role="img" aria-label="Moving picture of the gluon field energy on slices of the lattice"></canvas><small>Gluon field energy, live. Eight moments in time, each a 6 by 6 slice of space. Bright means strong field.</small></figure>
+</section>
+
+<style>
+.trio td:not(:first-child),.trio th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.trio td b{font-size:clamp(17px,2.6vw,25px);display:block;line-height:1.2}.trio td:last-child b.x{color:var(--hot)}.trio td:first-child{max-width:15em}
+.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,44px);margin-top:24px}@media(max-width:640px){.why{grid-template-columns:minmax(0,1fr)}.trio th,.trio td{font-size:14px;padding-right:0;padding-left:6px}.trio th:first-child,.trio td:first-child{padding-left:0}}
+</style>
+<section class="band">
+  <h2>Three theories, one set of glueballs</h2>
+  <p>A <b>glueball</b> is a particle made only of the force that binds quarks. The manuscript asks what can change its mass, and what cannot.</p>
+  <div class="scroll"><table class="trio"><thead><tr><th>Live value</th><th>Yang–Mills</th><th>Ghost quark added</th><th>Shadow</th></tr></thead><tbody id="trio"></tbody></table></div>
+  <div class="why">
+    <div><h3>Why the ghost changes nothing</h3><p>Two quarks and one ghost multiply the odds of each field by a factor that is exactly 1 (Proposition 16.10). <span id="ghostline"></span></p><p class="mute">So a ghost quark cannot supply a glueball estimate, or a proof of the mass gap. The manuscript says so in Remark 16.12. Press “Break the ghost” to give the quark a complex mass and see the check fail.</p></div>
+    <div><h3>Why the shadow matters</h3><p>The shadow adds a hidden field that no local measurement can see (Theorem 3.87). <span id="shadowline"></span></p><p class="mute">It has the same glueball and the same local physics, yet zero flux tension. So no general rule based on local measurements can prove confinement (Theorem 3.92).</p></div>
+  </div>
+  <small>Only the Yang–Mills column is simulated in full. The other two follow from it by the exact rules above, which are tested live on a 2 by 2 by 2 by 2 lattice.</small>
+</section>
+
+<style>
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px);margin-top:20px}@media(max-width:900px){.charts{grid-template-columns:minmax(0,1fr)}}
+.charts svg,#cern{width:100%;display:block;overflow:visible}.big{font-size:32px;font-weight:700;line-height:1.1}.soft{background:var(--soft)}
+svg text{fill:var(--mute);font-size:13px;font-family:inherit}svg .k{fill:var(--ink);font-weight:600}
+</style>
+<section class="band soft">
+  <h2>Watch the answers settle</h2>
+  <p>Each line is this session’s running average. The grey band is the reference. A simulation is random, so early values wander, and the error should shrink as data arrives.</p>
+  <div class="charts">
+    <div><h3>Average plaquette</h3><div class="big num" id="v-plaq">warming up</div><svg id="c-plaq" height="190" role="img" aria-label="Running average plaquette against the manuscript value"></svg><small>Smallest loop on the lattice. Band: manuscript, 0.6030 ± 0.0007.</small></div>
+    <div><h3>Cost of a twist, F</h3><div class="big num" id="v-twist">warming up</div><svg id="c-twist" height="190" role="img" aria-label="Running twist free energy against the manuscript value"></svg><small>What it costs to thread one unit of flux through a 4 by 4 by 4 by 4 box. Band: manuscript, 0.814 ± 0.025.</small></div>
+    <div><h3>Glueball mass</h3><div class="big num" id="v-glue">warming up</div><svg id="c-glue" height="190" role="img" aria-label="Running glueball mass estimate against this project's long run"></svg><small>In units of √σ, the strength of the flux tube. Read at the shortest time step, so it sits a little high. Band: our own long run.</small></div>
+  </div>
+  <div style="margin-top:28px"><h3>The twist, step by step</h3><p>F is an area: the average of this curve from no twist (0) to a full twist (1). Rings are the manuscript’s Table 15. Dots are this session.</p><svg id="c-nodes" height="240" role="img" aria-label="Twist integrand at ten steps, this session against the manuscript" style="width:100%;overflow:visible"></svg></div>
+</section>
+
+<section class="band">
+  <h2>From CERN data to a glueball mass</h2>
+  <p id="cerntext"></p>
+  <svg id="cern" height="250" role="img" aria-label="Glueball mass estimates beside the two candidate particles measured at CERN"></svg>
+  <p class="mute" style="margin-top:12px">This checks the calibration, not the theorems. The two estimates differ because real matter has light quarks and the manuscript’s theory has none. Real f₀ particles also mix with ordinary mesons, so neither is a confirmed glueball.</p>
+</section>
+
+<section class="band soft">
+  <h2>What is settled and what is open</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Statement</th><th>Status</th><th>What this page adds</th></tr></thead><tbody>
+    <tr><td>A ghost quark leaves every gluon average unchanged</td><td>Proved, Corollary 16.11</td><td>A numerical check, to rounding error</td></tr>
+    <tr><td>The shadow has the same local physics and zero flux tension</td><td>Proved, Theorem 3.87</td><td>A numerical check, exact</td></tr>
+    <tr><td>Lightest glueball at 3.405 ± 0.021 √σ, for SU(3)</td><td>Cited lattice result, not proved</td><td>Our own SU(2) runs, set beside the published SU(2) value</td></tr>
+    <tr><td>Flux tension stays positive as the lattice gets finer</td><td>Open, Hypothesis 0.1</td><td>Nothing: one spacing cannot show it</td></tr>
+    <tr><td>Mass gap stays positive as the lattice gets finer</td><td>Open, Hypothesis 0.2</td><td>Nothing: one spacing cannot show it</td></tr>
+  </tbody></table></div>
+</section>
+</main>
+
+<style>
+.chap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;list-style:none;padding:0;margin:20px 0 0}.chap li{border-top:1px solid var(--line)}.chap a{display:block;padding:14px 0;color:var(--ink);text-decoration:none}.chap b{display:block;color:var(--mark)}@media(max-width:640px){.chap{grid-template-columns:minmax(0,1fr)}}
+#page{max-width:760px;margin:auto}#page h1{font-size:clamp(28px,4.5vw,40px)}#page h2{margin-top:32px}#page img{max-width:100%;background:#fff;border-radius:6px}#page pre{background:var(--soft);padding:12px;border-radius:6px;font-size:13px;line-height:1.5;margin:0 0 12px;overflow-x:auto}#page .out{border-left:3px solid var(--line);background:none;border-radius:0}#page table{margin-bottom:16px}#page details{margin-bottom:8px}#page summary{cursor:pointer;color:var(--mute);font-size:14px;padding:8px 0}
+</style>
+<main id="view-book" hidden><section class="band"><div id="page"></div></section></main>
+
+<style>
+.st{font-weight:600;white-space:nowrap}.st.alert{color:var(--hot)}.st.warming{color:var(--mute)}.st.ok{color:var(--mark)}
+#log{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:12px;border-radius:6px;height:300px;overflow:auto;margin:12px 0;white-space:pre}
+</style>
+<main id="view-checks" hidden><section class="band">
+  <h1>Checks and log</h1>
+  <p>Every number on the dashboard comes from one of these events. Each check has a rule that was fixed before the run. With several random checks repeated often, a rare alert is expected, so read a lone one as “look closer”.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Metric</th><th>Now</th><th>Rule</th><th>Status</th></tr></thead><tbody id="checks"></tbody></table></div>
+  <h2 style="margin-top:32px">Event log</h2>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button id="copy">Copy log as JSON lines</button><small id="copied" role="status"></small></div>
+  <div id="log" tabindex="0" aria-label="Latest events"></div>
+  <small>The same seed gives the same sequence of random numbers, so a session can be replayed.</small>
+</section></main>
+
+<script src="paper.js"></script>
+<script src="recorded.js"></script>
+<script type="module">
+{
+const $ = (id) => document.getElementById(id), last = {}, hist = {}, log = [];
+const sci = (x) => (x === 0 ? "0" : x.toExponential(0).replace("e-", " × 10⁻").replace(/⁻(\d+)/, (_, d) => "⁻" + [...d].map((c) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]).join("")));
+const pm = (e, d) => (!e || e.status === "warming" ? null : `${e.value.toFixed(d)} ± ${e.err.toFixed(d)}`);
+const a = PAPER.aSqrtSigma.value, R = RECORDED;
+let seed = 20261221, paused = false, broken = false, worker = null, nodes = [];
+
+/* ---- the running session ---- */
+const RULES = {
+  ym_plaquette: ["Average plaquette", 4, "Within 4 errors of the manuscript"],
+  ym_twist_free_energy: ["Cost of a twist, F", 3, "Within 4 errors of the manuscript"],
+  ym_glueball_mass_t0: ["Glueball mass, first step", 2, "Within 4 errors of the long run"],
+  ym_glueball_mass_t1: ["Glueball mass, second step", 2, "Within 4 errors of the long run"],
+  ym_flux_energy: ["Energy of a flux tube", 3, "Shown, not judged"],
+  ym_flux_probability: ["Chance of a flux unit", 3, "Shown, not judged"],
+  ghost_weight_error: ["Ghost factor, distance from 1", 0, "Below 10⁻¹⁰"],
+  shadow_local_change: ["Shadow, change to any plaquette", 0, "Exactly 0"],
+  shadow_twisted_configs: ["Shadow, twisted fields allowed", 0, "Exactly 0"],
+};
+const WORD = { ok: "Pass", alert: "Look closer", warming: "Warming up" };
+
+function onEvent(e) {
+  if (e.name === "ym_plaquette") delete last.ym_warmup_fraction;
+  last[e.name] = e; log.push(e); if (log.length > 5000) log.splice(0, 1000);
+  if (e.status === "warming" || e.err === null) return;
+  const h = (hist[e.name] ||= []);
+  h.push([e.n, e.value, e.err]);
+  if (h.length > 240) hist[e.name] = h.filter((_, i) => i % 2);
+}
+function start() {
+  for (const o of [last, hist]) for (const k in o) delete o[k];
+  log.length = 0; nodes = []; broken = false; paused = false;
+  $("break").textContent = "Break the ghost"; $("break").setAttribute("aria-pressed", "false"); $("pause").textContent = "Pause";
+  worker.postMessage({ type: "start", seed }); render();
+}
+function boot() {
+  try { worker = new Worker("worker.js"); } catch { return fail(); }
+  worker.onerror = fail;
+  worker.onmessage = ({ data }) => {
+    if (data.type === "event") return onEvent(data.e);
+    nodes = data.nodes; drawField(data.slice);
+    $("rate").textContent = `Seed ${seed}. ${data.sweeps.toLocaleString("en")} sweeps, ${(data.links / 1e6).toFixed(1)} million link updates, ${log.length.toLocaleString("en")} events.`;
+    render();
+  };
+  start();
+}
+function fail() { $("state").textContent = "The live simulation could not start here. The numbers below are from our recorded long runs."; worker = null; render(); }
+$("pause").onclick = () => { if (!worker) return; paused = !paused; worker.postMessage({ type: "pause", on: paused }); $("pause").textContent = paused ? "Resume" : "Pause"; render(); };
+$("restart").onclick = () => { if (!worker) return; seed = 1 + Math.floor(Math.random() * 99999999); start(); };
+$("break").onclick = () => { if (!worker) return; broken = !broken; worker.postMessage({ type: "break", on: broken }); $("break").textContent = broken ? "Repair the ghost" : "Break the ghost"; $("break").setAttribute("aria-pressed", broken); };
+document.addEventListener("visibilitychange", () => worker?.postMessage({ type: "pause", on: document.hidden || paused }));
+
+/* ---- numbers ---- */
+function render() {
+  const all = Object.values(last), bad = all.filter((e) => e.status === "alert"), warm = all.filter((e) => e.status === "warming").length;
+  if (worker) $("state").textContent = paused ? "Paused" : bad.length ? `${bad.length} check${bad.length > 1 ? "s" : ""} to look at: ${bad.map((e) => RULES[e.name]?.[0] ?? e.name).join("; ")}` : warm || all.length < 9 ? "Running. Some instruments are still warming up." : "Running. All checks pass.";
+  const P = pm(last.ym_plaquette, 4), G = pm(last.ym_glueball_mass_t0, 2), F = pm(last.ym_twist_free_energy, 2);
+  const fp = last.ym_flux_probability, flux = fp && fp.status !== "warming" ? `${(100 * fp.value).toFixed(0)}%` : null;
+  const lf = (1 - Math.exp(-R.twist4.F[0])) / 2;
+  const row = (t, s, v, sh, hot) => `<tr><td>${t}<br><small>${s}</small></td><td><b>${v}</b></td><td><b>${broken ? "no longer equal" : v}</b></td><td><b class="${hot ? "x" : ""}">${sh ?? v}</b></td></tr>`;
+  const short = (s, d) => (s ? s.split(" ±")[0] : d);
+  $("trio").innerHTML = row("Average plaquette", P ? "± " + P.split("± ")[1] : "recorded run", short(P, R.glueLive.plaquette[0].toFixed(4)))
+    + row("Glueball mass, in √σ", G ? "± " + G.split("± ")[1] : "recorded run", short(G, (R.glueLive.glueMass[0][0] / a).toFixed(2)))
+    + row("Cost of a twist", F ? "± " + F.split("± ")[1] : "recorded run", short(F, R.twist4.F[0].toFixed(2)), "infinite", 1)
+    + row("Chance of finding a flux unit", "falls to zero in a big box if flux is confined", flux ?? `${(100 * lf).toFixed(0)}%`, "50%", 1);
+  const g = last.ghost_weight_error, s = last.shadow_local_change;
+  $("ghostline").textContent = g ? (g.status === "alert" ? `Right now it misses 1 by ${g.value.toFixed(2)}: the cancellation is broken.` : `In ${g.n} live checks it missed 1 by at most ${sci(g.value)}, which is rounding.`) : "";
+  $("shadowline").textContent = s ? `In ${s.n} live draws it changed the plaquettes by ${s.value}, and allowed ${last.shadow_twisted_configs.value} twisted fields.` : "";
+  $("v-plaq").textContent = P ?? "warming up"; $("v-twist").textContent = pm(last.ym_twist_free_energy, 3) ?? "warming up"; $("v-glue").textContent = G ?? "warming up";
+  $("checks").innerHTML = Object.entries(RULES).map(([k, [t, d, rule]]) => {
+    const e = last[k], v = !e ? "–" : e.err === null ? (e.status === "alert" ? e.value.toFixed(2) : sci(e.value)) : pm(e, d) ?? "–";
+    const st = e?.status ?? "warming";
+    return `<tr><td>${t}<br><small>${k}</small></td><td class="num">${v}${e && e.pull !== null && st !== "warming" ? `<br><small>${Math.abs(e.pull).toFixed(1)} errors away</small>` : ""}</td><td>${rule}</td><td class="st ${rule.startsWith("Shown") ? "warming" : st}">${rule.startsWith("Shown") && st === "ok" ? "Not judged" : WORD[st]}</td></tr>`;
+  }).join("");
+  $("log").textContent = log.slice(-40).reverse().map((e) => JSON.stringify(e)).join("\n") || "No events yet";
+  draw();
+}
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(log.map((e) => JSON.stringify(e)).join("\n")); $("copied").textContent = `Copied ${log.length} events`; } catch { $("copied").textContent = "Copying was blocked. Select the log text instead."; } };
+
+/* ---- pictures ---- */
+function drawField({ L, T, data }) {
+  const c = $("field"), g = c.getContext("2d"), cols = T / 2, gap = 14, w = (c.width - gap * (cols + 1)) / cols, q = w / L;
+  c.height = 2 * w + 3 * gap;
+  g.fillStyle = "#062c30"; g.fillRect(0, 0, c.width, c.height);
+  for (let t = 0; t < T; t++) for (let i = 0; i < L; i++) for (let j = 0; j < L; j++) {
+    const v = Math.min(1, Math.max(0, (data[(t * L + i) * L + j] - 0.12) / 0.6)), m = (p, r) => Math.round(p + (r - p) * v);
+    const x = gap + (t % cols) * (w + gap) + j * q, y = gap + Math.floor(t / cols) * (w + gap) + i * q;
+    g.fillStyle = v < 0.5 ? `rgb(${m(8, 40)},${m(62, 230)},${m(68, 220)})` : `rgb(${Math.round(24 + 462 * (v - 0.5))},${Math.round(146 + 60 * (v - 0.5))},${Math.round(144 - 60 * (v - 0.5))})`;
+    g.fillRect(x, y, q - 1.5, q - 1.5);
+  }
+}
+const line = (pts) => pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
+function trend(id, name, ref, err, d, floor) {
+  const el = $(id), W = el.clientWidth, H = 190, l = 46, b = 24, h = hist[name] || [];
+  if (!W) return;
+  let lo = ref - Math.max(3 * err, floor), hi = ref + Math.max(3 * err, floor);
+  for (const [, v] of h.slice(Math.floor(h.length / 4))) { lo = Math.min(lo, v - floor / 4); hi = Math.max(hi, v + floor / 4); }
+  const nmax = Math.max(100, h.length ? h[h.length - 1][0] : 0), X = (n) => l + (n / nmax) * (W - l - 4), Y = (v) => 8 + ((hi - v) / (hi - lo)) * (H - b - 8), cl = (v) => Math.min(hi, Math.max(lo, v));
+  const up = h.map(([n, v, e]) => [X(n), Y(cl(v + e))]), dn = h.map(([n, v, e]) => [X(n), Y(cl(v - e))]).reverse();
+  el.innerHTML = `<rect x="${l}" width="${W - l - 4}" y="${Y(ref + err)}" height="${Math.max(2, Y(ref - err) - Y(ref + err))}" fill="var(--ref)"/>`
+    + [lo, (lo + hi) / 2, hi].map((v) => `<text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(d)}</text>`).join("")
+    + (h.length ? `<path d="${line([...up, ...dn])}Z" fill="var(--mark)" opacity=".18"/><path d="${line(h.map(([n, v]) => [X(n), Y(cl(v))]))}" fill="none" stroke="var(--mark)" stroke-width="2"/>` : `<text x="${(W + l) / 2}" y="60" text-anchor="middle">Waiting for the first measurements</text>`)
+    + `<text x="${l}" y="${H - 4}">0</text><text x="${W - 4}" y="${H - 4}" text-anchor="end">${nmax.toLocaleString("en")} measurements</text>`;
+}
+function drawNodes() {
+  const el = $("c-nodes"), W = el.clientWidth, H = 240, l = 40; if (!W) return;
+  const X = (x) => l + x * (W - l - 12), Y = (v) => 10 + ((50 - v) / 100) * (H - 44), N = R.twist4.nodes;
+  el.innerHTML = [40, 20, 0, -20, -40].map((v) => `<line x1="${l}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="${v ? 1 : 2}"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("")
+    + N.map((n, i) => `<circle cx="${X(n[0])}" cy="${Y(PAPER.twistNodes[i][0])}" r="9" fill="none" stroke="var(--hot)" stroke-width="2"/>`).join("")
+    + nodes.filter((n) => Number.isFinite(n.mean)).map((n) => `<circle cx="${X(n.lambda)}" cy="${Y(n.mean)}" r="4.5" fill="var(--mark)"/>`).join("")
+    + `<text x="${l}" y="${H - 6}">no twist</text><text x="${W}" y="${H - 6}" text-anchor="end">full twist</text>`;
+}
+function drawCern() {
+  const el = $("cern"), W = el.clientWidth; if (!W) return;
+  const B = R.cern, narrow = W < 560, rows = [
+    ["CMS level spacings, then the lattice ratio", ...B.glueball_from_cern_MeV, 1], ["Lattice scale cited in the manuscript", ...B.glueball_from_lattice_scale_MeV, 1],
+    ["f₀(1500), measured by WA102 at CERN", ...B.candidates["f0(1500)"], 0], ["f₀(1710), measured by WA102 at CERN", ...B.candidates["f0(1710)"], 0]];
+  const l = 6, X = (m) => l + ((m - 1300) / 500) * (W - l - 12), H = 250;
+  el.innerHTML = [1300, 1400, 1500, 1600, 1700, 1800].filter((m) => !narrow || m % 200 !== 0 || m === 1400 || m === 1600).map((m) => `<line x1="${X(m)}" x2="${X(m)}" y1="0" y2="${H - 24}" stroke="var(--line)"/><text x="${X(m)}" y="${H - 6}" text-anchor="${m === 1300 ? "start" : m === 1800 ? "end" : "middle"}">${m}${m === 1300 && !narrow ? " MeV" : ""}</text>`).join("")
+    + rows.map(([t, v, e, ours], i) => { const y = 38 + i * 54, c = ours ? "var(--mark)" : "var(--hot)"; return `<text class="k" x="${l}" y="${y - 16}">${t}: ${v.toFixed(0)} ± ${e.toFixed(0)}</text><line x1="${X(v - e)}" x2="${X(v + e)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="3"/><circle cx="${X(v)}" cy="${y}" r="7" fill="${c}"/>`; }).join("");
+}
+function draw() {
+  if (location.hash.startsWith("#book") || location.hash === "#checks") return;
+  trend("c-plaq", "ym_plaquette", PAPER.plaquette.value, PAPER.plaquette.err, 3, 0.004);
+  trend("c-twist", "ym_twist_free_energy", 0.814, 0.025, 1, 0.3);
+  trend("c-glue", "ym_glueball_mass_t0", R.glueLive.glueMass[0][0] / a, R.glueLive.glueMass[0][1] / a, 1, 0.8);
+  drawNodes(); drawCern();
+}
+const S = R.cern.sqrt_sigma_MeV;
+$("cerntext").textContent = `Quarks in a J/ψ or Υ are tied by a flux tube, so the spacing of their energy levels reveals its strength. Fitting real CMS collisions from 2011 gives √σ = ${S[0].toFixed(0)} ± ${Math.hypot(S[1], S[2]).toFixed(0)} MeV. Multiply by the lattice ratio 3.405 and you get a glueball mass to set beside two particles measured at CERN. All masses are in MeV.`;
+
+/* ---- the book ---- */
+const contents = () => `<h1>The book</h1><p>Six short chapters that build up to the live session, then four on the CERN data. Each one is a notebook that runs in the repository; this is its executed copy.</p><ul class="chap">${R.book.map((c) => `<li><a href="#book-${c.id}"><b>${c.title}</b><span>${c.blurb}</span></a></li>`).join("")}</ul>`;
+const math = () => { if (!$("view-book").hidden) window.renderMathInElement?.($("page"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], ignoredTags: ["pre", "code", "script"], throwOnError: false }); };
+addEventListener("load", math);
+async function route() {
+  const h = location.hash.slice(1) || "live", book = h.startsWith("book"), checks = h === "checks";
+  $("view-live").hidden = book || checks; $("view-book").hidden = !book; $("view-checks").hidden = !checks;
+  document.querySelectorAll("nav a").forEach((n) => { const on = n.hash === (book ? "#book" : checks ? "#checks" : "#live"); on ? n.setAttribute("aria-current", "page") : n.removeAttribute("aria-current"); });
+  if (book) {
+    const i = R.book.findIndex((c) => "book-" + c.id === h);
+    if (i < 0) $("page").innerHTML = contents();
+    else {
+      $("page").textContent = "Opening the chapter";
+      try {
+        const r = await fetch(`book/${R.book[i].id}.html`); if (!r.ok) throw 0;
+        const next = R.book[i + 1];
+        $("page").innerHTML = `<p><a href="#book">All chapters</a></p>` + (await r.text()) + (next ? `<p style="margin-top:32px"><a href="#book-${next.id}">Next: ${next.title}</a></p>` : "");
+        math();
+      } catch { $("page").innerHTML = `<p>This chapter could not be loaded. <a href="#book">Back to all chapters</a></p>`; }
+    }
+  } else render();
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+const ro = new ResizeObserver(draw); ro.observe(document.body);
+boot(); route();
+}
+</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+</body>
+</html>

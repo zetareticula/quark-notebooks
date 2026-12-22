@@ -1,54 +1,58 @@
-# Quark notebooks
+# Yang–Mills, live
 
-Weigh quarks yourself, with real proton collisions from CERN.
+An introduction to the manuscript *Spectral Isolation, Area-Law Decay, and the Continuum Limit of a Class of Compact Non-Abelian Lattice Field Theories in Four Dimensions* ([repository](https://github.com/zetareticula/yang-mills-vortex), version 35, release r16). You can read it, run it and watch it.
 
-Four short Python notebooks take muon pairs recorded by the CMS detector in 2011 and extract the mean mass of the particles they came from: charm (the J/psi), bottom (the Upsilon) and the Z boson. The last chapter turns to pentaquarks.
+- **Dashboard.** A small gluon simulation runs in your browser and streams its measurements, with errors, checks and an event log.
+- **Book.** Six short notebooks explain what the dashboard shows. Four more cover the CERN data.
+- **Plan.** [docs/DESIGN.md](docs/DESIGN.md) says what each statement in the manuscript lets us measure. [docs/METRICS.md](docs/METRICS.md) lists every metric and its rule.
 
-| Chapter | What you do |
-|---|---|
-| [1. Meet the quarks](book/01_meet_the_quarks.ipynb) | Turn two muons into one mass, and find the quirks in the data |
-| [2. Weighing charm](book/02_weighing_charm.ipynb) | See why a plain average fails, and fit the mean instead |
-| [3. Weighing bottom](book/03_weighing_bottom.ipynb) | Use charm to calibrate the detector, then predict bottom |
-| [4. Exotic baryons](book/04_exotic_baryons.ipynb) | Average two experiments, and look for a pattern in five pentaquarks |
+**The mass gap and confinement are not proved, here or in the manuscript.** Everything below runs at one grid spacing.
 
-## Results
+## What we found
 
-Masses in MeV. The first error is statistical, the second comes from changing the fit model.
-
-| Quantity | This repository | Accepted (PDG 2025) |
+| Check | This repository | Reference |
 |---|---|---|
-| J/psi, raw | 3093.36 ± 0.35 ± 0.18 | 3096.900 |
-| Upsilon(1S), raw | 9449.5 ± 2.3 ± 0.1 | 9460.40 |
-| **Upsilon(1S), calibrated with the J/psi** | **9460.3 ± 2.6** | **9460.40** |
-| Upsilon 2S − 1S | 559.5 ± 7.0 ± 0.6 | 563.0 |
-| Upsilon 3S − 1S | 883.9 ± 9.9 ± 1.2 | 894.7 |
-| Z, effective peak only | 90829 ± 30 ± 28 | 91188.0 |
-| Pcs(4459) pentaquark, LHCb and Belle combined | 4466.1 ± 6.4 | none quoted here |
+| Average plaquette, β = 2.3 | 0.6027 ± 0.0001 (6³ × 8) | 0.6030 ± 0.0007 (6⁴), manuscript |
+| Cost of a twist, 4⁴, long run | 0.884 ± 0.026 | 0.814 ± 0.025, manuscript (2.0 errors apart) |
+| The same, mean of eight other runs | 0.857 ± 0.021 | 0.814 ± 0.025, manuscript (1.3 errors apart) |
+| Cost of a twist, 6⁴ | 0.059 ± 0.044 | 0.126 ± 0.044, manuscript (1.1 errors apart) |
+| Glueball mass, SU(2), 8⁴, first and second time step | 3.87 ± 0.03, 3.24 ± 0.11 √σ | 3.781 ± 0.023 √σ on an infinitely fine grid, published |
+| Ghost quark factor | 1, to 10⁻¹⁵ | exactly 1, Proposition 16.10 |
+| Shadow, change to any plaquette | 0 | exactly 0, Theorem 3.87 |
+| String tension √σ from CMS level spacings | 421 ± 17 MeV | 485 ± 6 MeV, lattice scale cited in the manuscript |
+| Scalar glueball from that | 1433 ± 59 MeV | f0(1500) at 1501 ± 7 and f0(1710) at 1700 ± 15 MeV, WA102 at CERN |
 
-**What these are not.** They are teaching results, not measurements for citation. The raw masses are about 0.1% low because the files carry uncalibrated track momenta. The Z number is lower still because photon radiation is not modelled. The errors leave out detector effects such as alignment and how the calibration varies with momentum. These are masses of bound states, not of free quarks, which nobody has isolated.
+**Neither the ghost quark nor the shadow gives its own glueball estimate.** The manuscript proves that both leave it unchanged.
+
+The CERN rows test a calibration, not a theorem. The string tension comes from a simple non-relativistic model, and its error covers only the choice of quark masses and the data.
 
 ## Run it
 
 ```bash
-pip install -e ".[test,bench,book]"
+pip install -e ".[test,bench,book]"     # Python 3.11 or later; the engine also needs Node.js
+python scripts/build_site.py            # dashboard and book, into build/site
+python -m http.server -d build/site     # then open http://localhost:8000
+node dashboard/session.js --rounds 100  # a session in the terminal, one JSON event per line
 pytest                                  # tests
 pytest benchmarks --benchmark-only      # timings
 python scripts/run_book.py --check      # run every chapter, compare with the committed output
-python -m quarkmean.report              # all numbers, as JSON
 ```
 
-The data files are in the repository, so nothing is downloaded at run time.
+The recorded runs in `data/runs` came from `session.js` with these options:
 
-## What CI checks
-
-- **Tests**, on three Python versions: data checksums, our masses against the ones CMS published, invariance under boosts and rotations, honest fit errors (200 pseudo-experiments per fit), and results against accepted values.
-- **Book**: every notebook runs from scratch and must print what is committed. The HTML pages are saved as an artifact.
-- **Benchmarks**: timings are saved as an artifact. They do not gate the build, because shared runners are noisy.
+| File | Options |
+|---|---|
+| `glue8.json` | `--only glue --glue 8x8 --rounds 2400` |
+| `glue6.json` | `--only glue --glue 6x8 --rounds 4000 --seed 424242` |
+| `twist4.json` | `--only twist --twist 4 --rounds 1000` |
+| `twist6.json` | `--only twist --twist 6 --rounds 1000` |
 
 ## Data and credit
 
 - Dimuon files: Thomas McCauley (2017), *Events with two muons from the CMS 2011 data*, [CERN Open Data record 545](https://opendata.cern.ch/record/545), released under CC0 for education and outreach. The copies here came from [cms-jupyter-materials-english](https://github.com/cms-opendata-education/cms-jupyter-materials-english) at commit `fd23734`, and are compressed but otherwise unchanged.
-- Pentaquark masses: LHCb and Belle/Belle II papers, cited next to each number in [`exotics.py`](src/quarkmean/exotics.py).
+- Glueball ratios: A. Athenodorou and M. Teper, [arXiv:2007.06422](https://arxiv.org/abs/2007.06422) and [arXiv:2106.00364](https://arxiv.org/abs/2106.00364).
+- WA102 masses: table 7 of [arXiv:hep-ex/0308010](https://arxiv.org/abs/hep-ex/0308010).
+- Pentaquark masses: LHCb and Belle/Belle II papers, cited in [`exotics.py`](src/quarkmean/exotics.py).
 - Neither CERN nor CMS endorses this work.
 
 Code is under the Apache 2.0 licence.

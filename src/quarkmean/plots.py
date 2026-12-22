@@ -31,10 +31,10 @@ def fit_figure(r, title, xlabel="Muon-pair mass (GeV)", labels=()):
     ax.plot(x, r.model, color=BLUE, lw=2, label="Fit")
     ax.plot(x, r.background, color=ORANGE, lw=2, ls="--", label="Background")
     style(ax, title, xlabel, f"Events per {width:.0f} MeV")
-    ax.set_ylim(0, 1.16 * r.counts.max())
+    ax.set_ylim(0, 1.12 * r.counts.max() + np.sqrt(r.counts.max()))
     for xpos, text in labels:
         top = r.counts[np.abs(x - xpos) < 4 * width / 1000].max()
-        y = top + 0.05 * r.counts.max()
+        y = top + np.sqrt(top) + 0.03 * r.counts.max()
         ax.text(xpos, y, text, ha="center", color=INK)
     ax.legend(frameon=False, labelcolor=INK)
     fig.tight_layout()
